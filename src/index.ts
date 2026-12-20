@@ -1,7 +1,7 @@
 import { point, type Units } from '@turf/helpers';
-import { encode, decode, neighbors, decode_bbox } from 'ngeohash';
-import distance from '@turf/distance';
-import isPointInPolygon from '@turf/boolean-point-in-polygon';
+import ngeohash from 'ngeohash';
+import { distance } from '@turf/distance';
+import { booleanPointInPolygon as isPointInPolygon } from '@turf/boolean-point-in-polygon';
 import type { Feature, MultiPolygon, Point, Polygon } from 'geojson';
 
 /**
@@ -33,7 +33,7 @@ function isInRadius(
   from: Feature<Point>,
   to: Feature<Point>,
   radius: number,
-  units: Units,
+  units: Units
 ): boolean {
   const unitsToUse = units === UnitsEnum.Meters ? UnitsEnum.Kilometers : units;
 
@@ -53,8 +53,8 @@ function isInRadius(
  * @return {boolean} Whether the geohash is inside mask
  */
 function isInMask(geohash: string, mask: Polygon | MultiPolygon): boolean {
-  const [minLon, minLat, maxLon, maxLat] = decode_bbox(geohash);
-  const centroid = decode(geohash);
+  const [minLat, minLon, maxLat, maxLon] = ngeohash.decode_bbox(geohash);
+  const centroid = ngeohash.decode(geohash);
 
   if (
     isPointInPolygon([centroid.longitude, centroid.latitude], mask, {
@@ -72,7 +72,7 @@ function isInMask(geohash: string, mask: Polygon | MultiPolygon): boolean {
   ];
 
   return points.some(([longitude, latitude]) =>
-    isPointInPolygon([longitude, latitude], mask, { ignoreBoundary: true }),
+    isPointInPolygon([longitude, latitude], mask, { ignoreBoundary: true })
   );
 }
 
@@ -91,17 +91,38 @@ export default function getHashesNear(
   precision: number,
   radius: number,
   units: Units,
-  maskPolygon?: Polygon | MultiPolygon,
+  maskPolygon?: Polygon | MultiPolygon
 ): string[] {
+  if (
+    !coord ||
+    !Number.isFinite(coord.latitude) ||
+    !Number.isFinite(coord.longitude) ||
+    coord.latitude < -90 ||
+    coord.latitude > 90 ||
+    coord.longitude < -180 ||
+    coord.longitude > 180
+  ) {
+    throw new RangeError(
+      'Invalid coordinate: latitude must be within [-90, 90] and longitude within [-180, 180]'
+    );
+  }
+  if (!Number.isInteger(precision) || precision < 1) {
+    throw new RangeError('Invalid precision: must be a positive integer');
+  }
+  if (!Number.isFinite(radius) || radius < 0) {
+    throw new RangeError('Invalid radius: must be a non-negative finite number');
+  }
+
   const { latitude: originLatitude, longitude: originLongitude } = coord;
   const origin = point([originLongitude, originLatitude]);
-  const encodedOrigin = encode(originLatitude, originLongitude, precision);
+  const encodedOrigin = ngeohash.encode(originLatitude, originLongitude, precision);
 
   const checked: Set<string> = new Set();
   const toCheck: Set<string> = new Set();
   const valid: string[] = [];
 
-  for (const hash of neighbors(encodedOrigin)) {
+  toCheck.add(encodedOrigin);
+  for (const hash of ngeohash.neighbors(encodedOrigin)) {
     toCheck.add(hash);
   }
 
@@ -110,16 +131,12 @@ export default function getHashesNear(
     checked.add(hash);
   }
 
-  function proceedWithLoop(
-    hash: string,
-    latitude: number,
-    longitude: number,
-  ): void {
+  function proceedWithLoop(hash: string, latitude: number, longitude: number): void {
     const destination = point([longitude, latitude]);
-    if (isInRadius(origin, destination, radius, units)) {
+    if (hash === encodedOrigin || isInRadius(origin, destination, radius, units)) {
       valid.push(hash);
 
-      for (const neighbour of neighbors(hash).filter((d) => !checked.has(d))) {
+      for (const neighbour of ngeohash.neighbors(hash).filter((d) => !checked.has(d))) {
         toCheck.add(neighbour);
       }
     }
@@ -131,9 +148,11 @@ export default function getHashesNear(
   while (toCheck.size > empty) {
     const iterator = toCheck.keys();
     const hash = iterator.next().value as string;
-    const { latitude, longitude } = decode(hash);
+    const { latitude, longitude } = ngeohash.decode(hash);
     if (maskPolygon) {
-      const passesCheck = isInMask(hash, maskPolygon);
+      const passesCheck =
+        isInMask(hash, maskPolygon) ||
+        (hash === encodedOrigin && isPointInPolygon(origin, maskPolygon));
       if (passesCheck) {
         proceedWithLoop(hash, latitude, longitude);
       } else {

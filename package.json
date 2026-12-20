@@ -1,42 +1,52 @@
 {
   "name": "geohashes-near",
+  "version": "3.0.2",
   "description": "Library for finding neighboring geohashes within a radius with optional polygon masking",
+  "keywords": [
+    "geohash",
+    "list",
+    "radius"
+  ],
+  "license": "MIT",
   "author": {
     "name": "Alberto Rico",
     "url": "https://alrico.es"
   },
-  "license": "MIT",
-  "version": "3.0.2",
+  "repository": {
+    "url": "https://github.com/alrico88/geohashes-near"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    }
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "rslib build",
-    "check": "biome check --write",
-    "dev": "rslib build --watch",
-    "format": "biome format --write",
-    "test": "vitest run",
-    "prepublish": "rslib build"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
-    "@rslib/core": "^0.4.1",
-    "@types/geojson": "^7946.0.16",
-    "@types/ngeohash": "^0.6.8",
-    "@types/node": "^22.8.1",
-    "typescript": "^5.7.3",
-    "vitest": "^3.0.5"
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test run",
+    "coverage": "vp test run --coverage",
+    "check": "vp check",
+    "fix": "vp check --fix",
+    "prepublishOnly": "vp run build",
+    "lint:package": "bun run build && publint --strict && attw --pack"
   },
   "dependencies": {
     "@turf/boolean-point-in-polygon": "^7.2.0",
@@ -44,13 +54,23 @@
     "@turf/helpers": "^7.2.0",
     "ngeohash": "^0.6.3"
   },
-  "repository": {
-    "url": "https://github.com/alrico88/geohashes-near"
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.6",
+    "@types/geojson": "^7946.0.16",
+    "@types/ngeohash": "^0.6.8",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "publint": "0.3.25",
+    "typescript": "^7.1.2",
+    "vite-plus": "1.11.1",
+    "vitest": "5.1.2"
   },
-  "keywords": [
-    "geohash",
-    "radius",
-    "list"
-  ],
-  "packageManager": "pnpm@8.15.9+sha512.499434c9d8fdd1a2794ebf4552b3b25c0a633abcee5bb15e7b5de90f32f47b513aca98cd5cfd001c31f0db454bc3804edccd578501e4ca293a6816166bbd9f81"
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "bun@1.5.0"
 }

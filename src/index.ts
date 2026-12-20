@@ -53,7 +53,7 @@ function isInRadius(
  * @return {boolean} Whether the geohash is inside mask
  */
 function isInMask(geohash: string, mask: Polygon | MultiPolygon): boolean {
-  const [minLon, minLat, maxLon, maxLat] = decode_bbox(geohash);
+  const [minLat, minLon, maxLat, maxLon] = decode_bbox(geohash);
   const centroid = decode(geohash);
 
   if (
@@ -93,6 +93,28 @@ export default function getHashesNear(
   units: Units,
   maskPolygon?: Polygon | MultiPolygon,
 ): string[] {
+  if (
+    !coord ||
+    !Number.isFinite(coord.latitude) ||
+    !Number.isFinite(coord.longitude) ||
+    coord.latitude < -90 ||
+    coord.latitude > 90 ||
+    coord.longitude < -180 ||
+    coord.longitude > 180
+  ) {
+    throw new RangeError(
+      'Invalid coordinate: latitude must be within [-90, 90] and longitude within [-180, 180]',
+    );
+  }
+  if (!Number.isInteger(precision) || precision < 1) {
+    throw new RangeError('Invalid precision: must be a positive integer');
+  }
+  if (!Number.isFinite(radius) || radius < 0) {
+    throw new RangeError(
+      'Invalid radius: must be a non-negative finite number',
+    );
+  }
+
   const { latitude: originLatitude, longitude: originLongitude } = coord;
   const origin = point([originLongitude, originLatitude]);
   const encodedOrigin = encode(originLatitude, originLongitude, precision);
@@ -101,6 +123,7 @@ export default function getHashesNear(
   const toCheck: Set<string> = new Set();
   const valid: string[] = [];
 
+  toCheck.add(encodedOrigin);
   for (const hash of neighbors(encodedOrigin)) {
     toCheck.add(hash);
   }

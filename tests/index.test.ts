@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-magic-numbers */
-import getHashesNear from '../src/index.js';
+import getHashesNear from '../src/index';
 import distance from '@turf/distance';
 import { point } from '@turf/helpers';
 import { encode, decode } from 'ngeohash';

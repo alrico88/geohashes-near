@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-magic-numbers */
-import getHashesNear from '../src/';
+import getHashesNear from '../src/index.js';
 import distance from '@turf/distance';
 import { point } from '@turf/helpers';
 import { encode, decode } from 'ngeohash';
@@ -76,6 +76,11 @@ describe('Obtaining neighbouring geohashes', () => {
     });
     expect(outsideRadius.length).toBe(empty);
   });
+
+  it('Supports non-meter radius units', () => {
+    const hashesInKm = getHashesNear(originCoord, precision, radius / 1000, 'kilometers');
+    expect(hashesInKm).toStrictEqual(hashesNear);
+  });
 });
 
 describe('Test masking radius with GeoJSON', () => {
@@ -85,7 +90,7 @@ describe('Test masking radius with GeoJSON', () => {
       precision,
       radius,
       units,
-      bigMask.geometry,
+      bigMask.geometry
     );
 
     expect(hashesNearWithMask).toStrictEqual(hashesNear);
@@ -97,18 +102,14 @@ describe('Test masking radius with GeoJSON', () => {
       precision,
       radius,
       units,
-      smallMask.geometry,
+      smallMask.geometry
     );
 
     expect(hashesNearWithMask.length).toBeLessThan(hashesNear.length);
   });
 
   it('Should include the origin geohash for small radii', () => {
-    const encodedOrigin = encode(
-      originCoord.latitude,
-      originCoord.longitude,
-      precision,
-    );
+    const encodedOrigin = encode(originCoord.latitude, originCoord.longitude, precision);
     const centroid = decode(encodedOrigin);
     const result = getHashesNear(centroid, precision, 1, 'meters');
 
@@ -117,11 +118,7 @@ describe('Test masking radius with GeoJSON', () => {
 
   it('Should match geohashes inside mask using decoded bbox lat/lon order', () => {
     const southernCoord = { latitude: -33.8688, longitude: 151.2093 };
-    const southernOrigin = encode(
-      southernCoord.latitude,
-      southernCoord.longitude,
-      7,
-    );
+    const southernOrigin = encode(southernCoord.latitude, southernCoord.longitude, 7);
     const mask: Feature<Polygon> = {
       type: 'Feature',
       properties: {},
@@ -138,13 +135,7 @@ describe('Test masking radius with GeoJSON', () => {
         ],
       },
     };
-    const result = getHashesNear(
-      southernCoord,
-      7,
-      300,
-      'meters',
-      mask.geometry,
-    );
+    const result = getHashesNear(southernCoord, 7, 300, 'meters', mask.geometry);
 
     expect(result).toContain(southernOrigin);
   });
@@ -152,32 +143,24 @@ describe('Test masking radius with GeoJSON', () => {
 
 describe('Input validation', () => {
   it('Rejects out-of-range or non-finite coordinates', () => {
-    expect(() =>
-      getHashesNear({ latitude: 91, longitude: 0 }, 7, 100, 'meters'),
-    ).toThrow(RangeError);
-    expect(() =>
-      getHashesNear({ latitude: 0, longitude: -181 }, 7, 100, 'meters'),
-    ).toThrow(RangeError);
-    expect(() =>
-      getHashesNear({ latitude: Number.NaN, longitude: 0 }, 7, 100, 'meters'),
-    ).toThrow(RangeError);
+    expect(() => getHashesNear({ latitude: 91, longitude: 0 }, 7, 100, 'meters')).toThrow(
+      RangeError
+    );
+    expect(() => getHashesNear({ latitude: 0, longitude: -181 }, 7, 100, 'meters')).toThrow(
+      RangeError
+    );
+    expect(() => getHashesNear({ latitude: Number.NaN, longitude: 0 }, 7, 100, 'meters')).toThrow(
+      RangeError
+    );
   });
 
   it('Rejects invalid precision', () => {
-    expect(() => getHashesNear(originCoord, 0, 100, 'meters')).toThrow(
-      RangeError,
-    );
-    expect(() => getHashesNear(originCoord, 1.5, 100, 'meters')).toThrow(
-      RangeError,
-    );
+    expect(() => getHashesNear(originCoord, 0, 100, 'meters')).toThrow(RangeError);
+    expect(() => getHashesNear(originCoord, 1.5, 100, 'meters')).toThrow(RangeError);
   });
 
   it('Rejects negative or non-finite radius', () => {
-    expect(() => getHashesNear(originCoord, 7, -1, 'meters')).toThrow(
-      RangeError,
-    );
-    expect(() => getHashesNear(originCoord, 7, Number.NaN, 'meters')).toThrow(
-      RangeError,
-    );
+    expect(() => getHashesNear(originCoord, 7, -1, 'meters')).toThrow(RangeError);
+    expect(() => getHashesNear(originCoord, 7, Number.NaN, 'meters')).toThrow(RangeError);
   });
 });

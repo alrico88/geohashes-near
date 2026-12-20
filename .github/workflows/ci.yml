@@ -42,3 +42,6 @@ jobs:
 
       - name: Build (ESM + CJS)
         run: bun run build
+
+      - name: Lint package exports and types
+        run: bun run lint:package

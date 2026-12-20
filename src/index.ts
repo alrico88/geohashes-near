@@ -150,7 +150,9 @@ export default function getHashesNear(
     const hash = iterator.next().value as string;
     const { latitude, longitude } = ngeohash.decode(hash);
     if (maskPolygon) {
-      const passesCheck = isInMask(hash, maskPolygon);
+      const passesCheck =
+        isInMask(hash, maskPolygon) ||
+        (hash === encodedOrigin && isPointInPolygon(origin, maskPolygon));
       if (passesCheck) {
         proceedWithLoop(hash, latitude, longitude);
       } else {

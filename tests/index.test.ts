@@ -143,6 +143,28 @@ describe('Test masking radius with GeoJSON', () => {
 
     expect(result).toContain(southernOrigin);
   });
+
+  it('Should include the origin geohash when a small mask lies wholly inside the origin cell around coord', () => {
+    const tinyMask: Polygon = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0.09, 0.09],
+          [0.11, 0.09],
+          [0.11, 0.11],
+          [0.09, 0.11],
+          [0.09, 0.09],
+        ],
+      ],
+    };
+
+    expect(
+      getHashesNear({ latitude: 0.1, longitude: 0.1 }, 3, 1, 'meters', tinyMask)
+    ).toStrictEqual(['s00']);
+    expect(
+      getHashesNear({ latitude: 0.5, longitude: 0.5 }, 3, 1, 'meters', tinyMask)
+    ).toStrictEqual([]);
+  });
 });
 
 describe('Input validation', () => {

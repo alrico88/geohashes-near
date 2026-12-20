@@ -116,6 +116,10 @@ describe('Test masking radius with GeoJSON', () => {
     expect(result).toStrictEqual([encodedOrigin]);
   });
 
+  it('Should include the origin geohash even when radius is smaller than distance to cell centroid', () => {
+    expect(getHashesNear({ latitude: 0, longitude: 0 }, 3, 1, 'meters')).toStrictEqual(['7zz']);
+  });
+
   it('Should match geohashes inside mask using decoded bbox lat/lon order', () => {
     const southernCoord = { latitude: -33.8688, longitude: 151.2093 };
     const southernOrigin = encode(southernCoord.latitude, southernCoord.longitude, 7);

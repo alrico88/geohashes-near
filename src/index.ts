@@ -133,7 +133,7 @@ export default function getHashesNear(
 
   function proceedWithLoop(hash: string, latitude: number, longitude: number): void {
     const destination = point([longitude, latitude]);
-    if (isInRadius(origin, destination, radius, units)) {
+    if (hash === encodedOrigin || isInRadius(origin, destination, radius, units)) {
       valid.push(hash);
 
       for (const neighbour of ngeohash.neighbors(hash).filter((d) => !checked.has(d))) {
